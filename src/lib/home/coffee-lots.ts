@@ -137,7 +137,7 @@ export const specialtyLots: CoffeeLot[] = [
       { term: 'Region', description: 'Kivu · Kalehe Territory' },
       { term: 'Producer', description: 'Tuinuane Agricultural Cooperative' },
       { term: 'Variety', description: '100% Arabica · Red Bourbon' },
-      { term: 'Altitude', description: '1,850–2,050 m a.s.l.' },
+      { term: 'Altitude', description: '1,450–1,870 m a.s.l.' },
       { term: 'Packaging', description: '60 kg net · jute bags with GrainPro liners' }
     ],
     process:
