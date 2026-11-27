@@ -239,4 +239,49 @@ describe('SamplesEditor', () => {
     await expect.element(page.getByText('Fully Washed K3 Classic · 2026')).toBeVisible();
     vi.unstubAllGlobals();
   });
+
+  describe('after a remove that failed', () => {
+    /** Removing fails; saving answers with the given type. */
+    function stubFailingRemove(saveType: string) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          if (String(input).includes('?/remove')) {
+            return new Response(JSON.stringify({ type: 'error', status: 500, error: {} }));
+          }
+          return new Response(
+            JSON.stringify({ type: saveType, status: 200, data: '[{"saved":1},true]' })
+          );
+        })
+      );
+    }
+
+    it('drops the error once a later change saves', async () => {
+      stubFailingRemove('success');
+      render(SamplesEditor, { props: { samples: [request], customers: [ada], owners: [] } });
+
+      await page.getByRole('button', { name: 'Remove sample 1' }).click();
+      await expect
+        .element(page.getByRole('alert'))
+        .toHaveTextContent('The sample could not be removed. Please try again.');
+
+      await page.getByLabelText('Comment 1').fill('Posted');
+      await expect.element(page.getByText('All changes saved')).toBeVisible();
+      await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+      vi.unstubAllGlobals();
+    });
+
+    it('shows the error of a later save that fails', async () => {
+      stubFailingRemove('error');
+      render(SamplesEditor, { props: { samples: [request], customers: [ada], owners: [] } });
+
+      await page.getByRole('button', { name: 'Remove sample 1' }).click();
+      await page.getByLabelText('Comment 1').fill('Posted');
+
+      await expect
+        .element(page.getByRole('alert'))
+        .toHaveTextContent('The samples could not be saved.');
+      vi.unstubAllGlobals();
+    });
+  });
 });

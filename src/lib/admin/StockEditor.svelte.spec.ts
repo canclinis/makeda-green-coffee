@@ -1,4 +1,4 @@
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { bagsLeft, parseStockBook } from '#lib/home/stock-book.ts';
@@ -149,6 +149,59 @@ describe('StockEditor', () => {
     expect(
       sales.map((sale: { customerId: string; bags: string }) => [sale.customerId, sale.bags])
     ).toEqual([['ada', '4']]);
+  });
+
+  it('saves the book when the admin removes an order', async () => {
+    render(StockEditor, {
+      props: {
+        customers,
+        lots: [
+          {
+            id: 'washed',
+            origin: 'Fully Washed K3',
+            crop: '2026',
+            arrived: 10,
+            sales: [
+              {
+                id: 'sale-1',
+                customerId: 'south',
+                bags: 2,
+                comment: '',
+                shipping: 'to-ship' as const,
+                invoice: 'to-issue' as const,
+                storage: 'ballario' as const
+              }
+            ]
+          }
+        ]
+      }
+    });
+
+    const lot = page.getByRole('region', { name: 'Fully Washed K3 · 2026' });
+    await lot.getByRole('heading', { name: 'Fully Washed K3 · 2026' }).click();
+    await lot.getByRole('button', { name: 'Remove order 1, Fully Washed K3' }).click();
+
+    await expect.poll(() => fetch.mock.calls.length).toBe(1);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(JSON.parse(String(init.body.get('book'))).washed.sales).toEqual([]);
+  });
+
+  it('saves the book when the admin changes the received bags', async () => {
+    render(StockEditor, {
+      props: {
+        customers,
+        lots: [{ id: 'washed', origin: 'Fully Washed K3', crop: '2026', arrived: 10, sales: [] }]
+      }
+    });
+
+    const lot = page.getByRole('region', { name: 'Fully Washed K3 · 2026' });
+    await lot.getByRole('heading', { name: 'Fully Washed K3 · 2026' }).click();
+    await lot.getByLabelText('Received bags, Fully Washed K3', { exact: true }).fill('8');
+    await userEvent.tab();
+
+    await expect.poll(() => fetch.mock.calls.length).toBe(1);
+    const [, init] = fetch.mock.calls[0] as unknown as [string, { body: FormData }];
+    expect(JSON.parse(String(init.body.get('book'))).washed.arrived).toBe('8');
   });
 
   it('lets the admin set shipping and invoice status on each order', async () => {

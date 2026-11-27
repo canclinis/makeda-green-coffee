@@ -46,6 +46,7 @@
     Received
     <input
       bind:value={lot.arrived}
+      onchange={() => ondone()}
       inputmode="numeric"
       aria-label="Received bags, {lot.origin}"
       autocomplete="off"

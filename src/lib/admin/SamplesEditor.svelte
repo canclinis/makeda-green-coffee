@@ -63,7 +63,8 @@
     });
   }
 
-  let removeError = $state('');
+  // The latest thing that went wrong. A new save or removal clears it, so it is never out of date.
+  let error = $state('');
 
   // Saves and removals go to the server one at a time, in the order they were asked for. A save
   // that was already running can then never finish after a removal and bring the row back.
@@ -96,11 +97,11 @@
     }
 
     return enqueue(async () => {
-      removeError = '';
+      error = '';
       const body = new FormData();
       body.set('id', id);
       if (!(await post('?/remove', body))) {
-        removeError = 'The sample could not be removed. Please try again.';
+        error = 'The sample could not be removed. Please try again.';
         return;
       }
       draft = draft.filter((sample) => sample.id !== id);
@@ -112,7 +113,6 @@
     });
   }
 
-  let saveError = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
   const saved = transientFlag();
 
@@ -127,9 +127,9 @@
       body.set('samples', json);
       body.set('loaded', JSON.stringify(loadedIds));
 
-      saveError = '';
+      error = '';
       if (!(await post('?/save', body))) {
-        saveError = 'The samples could not be saved. Your last change is still here; try again.';
+        error = 'The samples could not be saved. Your last change is still here; try again.';
         return;
       }
       lastSaved = json;
@@ -144,8 +144,6 @@
     timer = setTimeout(() => void persist(), 500);
     return () => clearTimeout(timer);
   });
-
-  const errorMessage = $derived(removeError || saveError);
 </script>
 
 <Text style="margin-bottom: 8px">
@@ -176,7 +174,7 @@
       {saving ? 'Saving…' : saved.active ? 'All changes saved' : ''}
     </span>
   </p>
-  <FormMessage form={errorMessage ? { message: errorMessage } : null} />
+  <FormMessage form={error ? { message: error } : null} />
 </div>
 
 <style>

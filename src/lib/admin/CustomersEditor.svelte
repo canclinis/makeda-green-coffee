@@ -64,6 +64,9 @@
   const FALLBACK_ERROR =
     'The customers could not be saved. Your last change is still here; try again.';
   let error = $state('');
+  // Counts failures, so the message is brought into view again when the same one repeats.
+  let failures = $state(0);
+  let errorElement: HTMLElement | undefined = $state();
   const errorOnly = $derived(error ? { message: error } : null);
 
   let formElement: HTMLFormElement | undefined = $state();
@@ -71,6 +74,11 @@
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const saved = transientFlag();
+
+  // The message sits below the list, so on a long list it could appear out of sight.
+  $effect(() => {
+    if (failures > 0 && error) errorElement?.scrollIntoView({ block: 'center' });
+  });
 
   /** Waits for a pause in typing before saving. */
   function saveSoon() {
@@ -106,6 +114,7 @@
             result.type === 'failure' && typeof result.data?.message === 'string'
               ? result.data.message
               : FALLBACK_ERROR;
+          failures += 1;
           return;
         }
         error = '';
@@ -160,7 +169,7 @@
       {saving ? 'Saving…' : saved.active ? 'All changes saved' : ''}
     </span>
   </p>
-  <FormMessage form={errorOnly} />
+  <div bind:this={errorElement}><FormMessage form={errorOnly} /></div>
 </form>
 
 <style>

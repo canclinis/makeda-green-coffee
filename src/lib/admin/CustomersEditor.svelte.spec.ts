@@ -134,6 +134,25 @@ describe('CustomersEditor', () => {
     await expect.element(page.getByRole('region', { name: 'Resistance Roastery' })).toBeVisible();
   });
 
+  it('brings the reason into view when a removal fails far down a long list', async () => {
+    server.answer = {
+      type: 'failure',
+      status: 400,
+      data: { message: 'A customer with samples or orders cannot be removed.' }
+    };
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      ...ada,
+      id: `customer-${index + 1}`,
+      roastery: `Roastery ${index + 1}`
+    }));
+    render(CustomersEditor, { props: { customers: many } });
+
+    await page.getByText('Roastery 1', { exact: true }).click();
+    await page.getByRole('button', { name: 'Remove customer 1' }).click();
+
+    await expect.element(page.getByRole('alert')).toBeInViewport();
+  });
+
   it('opens a new customer to fill in, and removes one', async () => {
     render(CustomersEditor, { props: { customers: [ada] } });
 
